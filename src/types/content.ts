@@ -9,6 +9,8 @@ export interface Profile {
   github?: string;
   linkedin?: string;
   skills: string[];
+  resumeUrl?: string;
+  biography?: Array<{ category: string; title: string; detail: string }>;
 }
 
 export interface Project {

@@ -16,6 +16,7 @@ const empty = () => ({
   description: "",
   alt: "",
   src: "",
+  loop: false,
 });
 export function MediaManager({
   content,
@@ -105,6 +106,7 @@ export function MediaManager({
       const item: ProjectMedia = {
         ...input,
         src,
+        loop: input.kind === "video" ? input.loop : undefined,
         title: input.title.trim(),
         alt: input.alt.trim(),
         _key: editing?._key ?? "media-" + crypto.randomUUID(),
@@ -186,6 +188,7 @@ export function MediaManager({
                       ...input,
                       kind: e.target.value as ProjectMedia["kind"],
                       src: "",
+                      loop: false,
                     });
                     setFile(null);
                     if (fileInput.current) fileInput.current.value = "";
@@ -194,6 +197,20 @@ export function MediaManager({
                   <option value="image">이미지</option>
                   <option value="video">영상</option>
                 </select>
+                {input.kind === "video" && (
+                  <>
+                    <label htmlFor="media-loop">재생 방식</label>
+                    <select
+                      id="media-loop"
+                      value={input.loop ? "loop" : "manual"}
+                      onChange={(e) => setInput({ ...input, loop: e.target.value === "loop" })}
+                    >
+                      <option value="manual">클릭하여 재생</option>
+                      <option value="loop">음소거 자동 반복</option>
+                    </select>
+                    <small>방문자는 일시정지할 수 있습니다. 동작 줄이기 설정에서는 자동 재생하지 않습니다.</small>
+                  </>
+                )}
                 <label htmlFor="media-file">
                   {editing ? "파일 교체 (선택)" : "파일 업로드"}
                 </label>
@@ -344,6 +361,7 @@ export function MediaManager({
                         description: item.description,
                         alt: item.alt,
                         src: item.src,
+                        loop: item.loop ?? false,
                       });
                       setAdding(true);
                       setFile(null);

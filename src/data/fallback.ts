@@ -1,13 +1,16 @@
+import biography from "./biography.json";
 import type { PortfolioContent } from "../types/content";
 import { developerRole, technologyStack } from "./engineering";
 import { timelineProjects } from "./timelineProjects";
 export const fallbackContent: PortfolioContent = {
   profile: {
     name: "김채준",
+    resumeUrl: "/resume/kimchaejun-resume.pdf",
+    biography,
     role: developerRole,
     roleTags: [],
     intro:
-      "AI와 코드로 일상의 복잡한 과정을 조금 더 쉽게 만들어요. 아이디어를 직접 구현하고, 실제로 잘 쓰이는 순간까지 함께합니다.",
+      "React·TypeScript 화면부터 Python·FastAPI API, 데이터베이스와 클라우드 배포까지 연결합니다. AI를 실제 서비스에 통합하고 테스트와 운영 시나리오로 동작을 확인합니다.",
     email: "",
     location: "Seoul, Korea",
     availability: "Available for opportunities",
@@ -17,13 +20,13 @@ export const fallbackContent: PortfolioContent = {
   projects: timelineProjects,
   experiences: [],
   copy: {
-    heroLead: "복잡한 과정을 단순하게,",
-    heroMiddle: "아이디어를",
-    heroAccent: "작동하는 서비스로.",
+    heroLead: "기획에서 배포까지,",
+    heroMiddle: "서비스의 전체 흐름을",
+    heroAccent: "구현하는 개발자.",
     aboutLead: "끝까지 만들고,",
     aboutMiddle: "더 나은 경험으로 다듬는",
     aboutAccent: "풀스택 개발자 김채준",
-    projectHeading: "만들고 탐구하며 쌓아온 프로젝트",
+    projectHeading: "서비스 전체를 연결한 대표 프로젝트",
     contactLead: "다음 아이디어는,",
     contactAccent: "함께 만들어 볼까요?",
     contactDescription: "좋은 아이디어도, 작은 질문도 반갑습니다.",

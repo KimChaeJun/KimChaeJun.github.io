@@ -1,9 +1,23 @@
-import { useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import type { TimelineProject } from "../data/timelineProjects";
 import type { ProjectMedia } from "../../shared/media";
+import { ProjectLinks } from "./RecruiterSections";
 import { Editable } from "./Editable";
 import { getRoleTags } from "../data/roleTags";
 import "./projectShowcase.css";
+
+const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
+function subscribeReducedMotion(callback: () => void) {
+  const query = window.matchMedia(reducedMotionQuery);
+  query.addEventListener("change", callback);
+  return () => query.removeEventListener("change", callback);
+}
 
 export function MediaFrame({
   item,
@@ -14,6 +28,15 @@ export function MediaFrame({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [failed, setFailed] = useState(false);
+  const video = useRef<HTMLVideoElement>(null);
+  const reducedMotion = useSyncExternalStore(
+    subscribeReducedMotion,
+    () => window.matchMedia(reducedMotionQuery).matches,
+    () => true,
+  );
+  useEffect(() => {
+    if (item.loop && reducedMotion) video.current?.pause();
+  }, [item.loop, reducedMotion]);
   return (
     <div className="showcase-frame">
       <div className="showcase-browser" aria-hidden="true">
@@ -33,7 +56,11 @@ export function MediaFrame({
       ) : item.kind === "video" ? (
         <video
           key={item.src}
+          ref={video}
           src={item.src}
+          autoPlay={item.loop === true && !reducedMotion}
+          muted={item.loop === true}
+          loop={item.loop === true}
           controls
           playsInline
           preload="metadata"
@@ -120,10 +147,18 @@ export function ProjectIntro({
               <span key={tag}>{tag}</span>
             ))}
           </div>
+          <p className="story-scope">
+            {project.teamSize || "팀 구성 미확인"} ·{" "}
+            {project.role || "개인 역할 확인 중"}
+          </p>
           <div className="story-facts">
             {project.period && (
               <div>
-                <span>참여 기간</span>
+                <span>
+                  {project.timelineBasis === "code"
+                    ? "코드 변경 기록"
+                    : "참여 기간"}
+                </span>
                 <strong>
                   <Editable scope={project.slug} value={project.period} />
                 </strong>
@@ -138,6 +173,7 @@ export function ProjectIntro({
               </div>
             )}
           </div>
+          <ProjectLinks project={project} />
           <div className="story-actions">
             {media.length > 1 && (
               <button
@@ -173,7 +209,15 @@ export function ProjectIntro({
         {media.length > 1 && (
           <button onClick={() => scroll("project-screens")}>화면·결과</button>
         )}
-        <button onClick={() => scroll("project-problem")}>문제와 접근</button>
+        <button onClick={() => scroll("project-problem")}>Overview</button>
+        <button onClick={() => scroll("project-contributions")}>
+          개인 기여
+        </button>
+        {!!project.technologyStack.length && (
+          <button onClick={() => scroll("project-architecture")}>
+            아키텍처
+          </button>
+        )}
         {!!project.aiCollaboration?.length && (
           <button onClick={() => scroll("project-ai")}>AI 협업</button>
         )}

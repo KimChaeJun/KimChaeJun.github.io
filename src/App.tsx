@@ -1,3 +1,10 @@
+import { featuredProjects } from "../shared/presentation";
+import {
+  ProjectLinks,
+  ResumeFacts,
+  SkillsEvidence,
+  ProblemSolving,
+} from "./components/RecruiterSections";
 import { ProjectIntro, ProjectShowcase } from "./components/ProjectShowcase";
 import {
   useCallback,
@@ -16,7 +23,11 @@ import {
 } from "./components/AICollaboration";
 import { getRoleTags } from "./data/roleTags";
 import { type TimelineProject } from "./data/timelineProjects";
-import { getPortfolioContent, subscribePortfolio } from "./lib/sanity";
+import {
+  getPortfolioContent,
+  subscribePortfolio,
+  getSnapshotTime,
+} from "./lib/sanity";
 import { EditorBridge, Editable, Copy } from "./components/Editable";
 import type { PortfolioContent, Profile } from "./types/content";
 
@@ -157,10 +168,10 @@ function Icon({
 }
 
 const navigation = [
-  { title: "Overview", href: "#/", icon: "compass" },
+  { title: "Home", href: "#/", icon: "compass" },
   { title: "Projects", href: "#/projects", icon: "layers" },
-  { title: "Timeline & Docs", href: "#/timeline", icon: "branch" },
-  { title: "About & Resume", href: "#/about", icon: "file" },
+  { title: "Engineering Notes", href: "#/timeline", icon: "branch" },
+  { title: "Resume", href: "#/about", icon: "file" },
   { title: "Contact", href: "#/contact", icon: "mail" },
 ] as const;
 
@@ -173,6 +184,7 @@ function useRoute() {
   }, []);
   const aliases: Record<string, string> = {
     work: "/projects",
+    "featured-projects": "/",
     about: "/about",
     stack: "/about",
     contact: "/contact",
@@ -180,7 +192,9 @@ function useRoute() {
   const route = aliases[hash] || hash;
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
-      const target = hash === "stack" ? document.getElementById("stack") : null;
+      const target = ["stack", "featured-projects"].includes(hash)
+        ? document.getElementById(hash)
+        : null;
       if (target)
         target.scrollIntoView({ block: "start", behavior: "instant" });
       else window.scrollTo({ top: 0, behavior: "instant" });
@@ -492,24 +506,22 @@ function Hero({
   projects: TimelineProject[];
   about?: boolean;
 }) {
+  const main = projects.find((p) => p.slug === "sanjae-oneshot");
   const stats = [
-    {
-      value: String(projects.length).padStart(2, "0"),
-      label: "Featured projects",
-    },
-    {
-      value: String(projects.reduce((n, p) => n + p.timeline.length, 0)),
-      label: "Project milestones",
-    },
-    {
-      value: String(technologyStack.flatMap((g) => g.technologies).length),
-      label: "Core technologies",
-    },
-    {
-      value: String(projects.filter((p) => p.award).length).padStart(2, "0"),
-      label: "Project award",
-    },
-  ];
+    main?.award ? { value: "최우수상", label: main.award } : null,
+    ...["UI LANGUAGES", "BACKEND TESTS"].map((label) => {
+      const metric = main?.metrics.find((m) => m.label === label);
+      return metric
+        ? {
+            value: metric.value + (label === "UI LANGUAGES" ? "개 언어" : "건"),
+            label:
+              label === "UI LANGUAGES"
+                ? "사용자 UI 지원"
+                : "백엔드 테스트 통과 기록",
+          }
+        : null;
+    }),
+  ].filter((x): x is { value: string; label: string } => x !== null);
   return (
     <section className="hero" aria-labelledby="hero-title">
       <div className="hero-content">
@@ -524,7 +536,9 @@ function Hero({
           )}
           <span className="mono subtle">
             <Icon name="branch" />
-            {about ? "about / resume" : "ideas → products"}
+            {about
+              ? "about / resume"
+              : "FULL STACK · AI INTEGRATION · CLOUD DEPLOYMENT"}
           </span>
         </div>
         <h1 id="hero-title">
@@ -550,6 +564,9 @@ function Hero({
             </>
           )}
         </h1>
+        <p className="hero-core">
+          React · TypeScript · Python · FastAPI · PostgreSQL · Docker · AWS
+        </p>
         <p className="hero-description">
           <Editable value={profile.intro} path={["profile", "intro"]} />
         </p>
@@ -560,29 +577,35 @@ function Hero({
             href={
               about
                 ? profile.github || "https://github.com/KimChaeJun"
-                : "#/projects"
+                : "#featured-projects"
             }
             target={about ? "_blank" : undefined}
             rel={about ? "noreferrer" : undefined}
           >
             <Icon name={about ? "github" : "layers"} />
-            {about ? "GitHub 프로필" : "프로젝트 살펴보기"}
+            {about ? "GitHub 프로필" : "대표 프로젝트 보기"}
             <Icon name="arrow" />
           </a>
-          {about ? (
-            <button className="button" onClick={() => window.print()}>
+          {profile.resumeUrl && (
+            <a className="button" href={profile.resumeUrl} download>
               <Icon name="download" />
-              이력서 인쇄 / PDF
-            </button>
-          ) : (
-            <a className="button" href="#/about">
-              <Icon name="file" />
-              About & Resume
+              이력서 PDF
+            </a>
+          )}
+          {!about && (
+            <a
+              className="button quiet"
+              href={profile.github || "https://github.com/KimChaeJun"}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <Icon name="github" />
+              GitHub
             </a>
           )}
           <a className="button quiet" href="#/contact">
             <Icon name="mail" />
-            이야기 나누기
+            Contact
           </a>
         </div>
       </div>
@@ -611,7 +634,7 @@ function Hero({
             <Editable value={profile.location} path={["profile", "location"]} />
           </span>
         </div>
-        <p>포트폴리오에 수록한 프로젝트 기록 기준</p>
+        <p>산재원샷 작업 기록 기준 · 테스트는 2026.08.09 기록</p>
       </aside>
     </section>
   );
@@ -857,6 +880,38 @@ function ProjectSummary({ project }: { project: TimelineProject }) {
         "summary-card " + (project.slug === "lyrikana" ? "mint-card" : "")
       }
     >
+      <a
+        className="summary-cover"
+        href={"#/projects/" + project.slug}
+        aria-label={project.title + " 상세 보기"}
+      >
+        {project.media?.[0] ? (
+          project.media[0].kind === "image" ? (
+            <img
+              src={project.media[0].src}
+              alt={project.media[0].alt}
+              loading="lazy"
+              decoding="async"
+              width="960"
+              height="540"
+            />
+          ) : (
+            <video
+              src={project.media[0].src}
+              muted
+              playsInline
+              preload="metadata"
+              aria-label={project.media[0].alt}
+            />
+          )
+        ) : (
+          <div className="summary-placeholder">
+            <span>PROJECT ENGINEERING</span>
+            <strong>{project.title}</strong>
+            <small>작동 화면 준비 중 · 구현 기록 보기</small>
+          </div>
+        )}
+      </a>
       <div className="summary-top">
         <span className="micro-label">
           <Editable scope={project.slug} value={project.category} />
@@ -872,6 +927,29 @@ function ProjectSummary({ project }: { project: TimelineProject }) {
       <p>
         <Editable scope={project.slug} value={project.subtitle} />
       </p>
+      <p className="card-period">
+        {project.period ||
+          (project.timelineBasis === "code"
+            ? "코드 변경 기록 기준 · 참여 기간 미확인"
+            : "기간 미확인")}{" "}
+        · {project.teamSize || "팀 구성 미확인"}
+      </p>
+      {project.award && <p className="award-label">{project.award}</p>}
+      <div className="card-contribution">
+        <span className="micro-label">
+          {project.roles.length ? "MY CONTRIBUTIONS" : "CONTRIBUTION SCOPE"}
+        </span>
+        <p>
+          <Editable
+            scope={project.slug}
+            value={
+              project.contributionScope ||
+              project.roles.map((r) => r.title).join(" · ") ||
+              "개인 담당 범위 확인 중"
+            }
+          />
+        </p>
+      </div>
       {project.metrics.length > 0 && (
         <div className="summary-evidence">
           {project.metrics.slice(0, 3).map((metric) => (
@@ -900,7 +978,7 @@ function ProjectSummary({ project }: { project: TimelineProject }) {
           상세 보기 <Icon name="arrow" />
         </a>
       </div>
-      <AICollaborationSummary project={project} />
+      <ProjectLinks project={project} />
     </article>
   );
 }
@@ -1340,34 +1418,57 @@ function Home({
   profile: Profile;
   projects: TimelineProject[];
 }) {
+  const selected = featuredProjects(projects);
+  const other = projects.filter(
+    (p) => !selected.some((s) => s.slug === p.slug),
+  );
   return (
-    <>
-      <div className="page-width">
-        <Hero profile={profile} projects={projects} />
-        <AIWorkbench projects={projects} />
-        <section className="section">
-          <SectionTitle
-            label="PROJECTS / SELECTED RECORDS"
-            title={<Copy name="projectHeading" />}
-            icon="layers"
-          >
+    <div className="page-width">
+      <Hero profile={profile} projects={projects} />
+      <section className="section" id="featured-projects">
+        <SectionTitle
+          label="SELECTED PROJECTS"
+          title={<Copy name="projectHeading" />}
+          icon="layers"
+        >
+          <a className="text-link" href="#/projects">
+            전체 프로젝트 보기
+          </a>
+        </SectionTitle>
+        <div className="summary-grid">
+          {selected.map((p) => (
+            <ProjectSummary key={p.slug} project={p} />
+          ))}
+        </div>
+        {!selected.length && (
+          <a className="button" href="#/projects">
+            프로젝트 살펴보기
+          </a>
+        )}
+      </section>
+      <SkillsEvidence projects={projects} />
+      <ProblemSolving projects={projects} />
+      <AIWorkbench projects={projects} />
+      <ResumeFacts profile={profile} compact />
+      {other.length > 0 && (
+        <section className="section other-projects">
+          <SectionTitle label="MORE PROJECTS" title="더 넓게 탐구한 경험">
             <a className="text-link" href="#/projects">
-              전체 프로젝트 <Icon name="arrow" />
+              전체 목록과 필터
             </a>
           </SectionTitle>
-          <div className="summary-grid">
-            {projects.map((p) => (
-              <ProjectSummary key={p.slug} project={p} />
+          <div className="other-project-grid">
+            {other.map((p) => (
+              <a key={p.slug} href={"#/projects/" + p.slug}>
+                <h3>{p.title}</h3>
+                <p>{p.subtitle}</p>
+              </a>
             ))}
           </div>
         </section>
-        <Pillars />
-      </div>
-      <Timeline projects={projects} />
-      <div className="page-width">
-        <ContactBanner profile={profile} />
-      </div>
-    </>
+      )}
+      <ContactBanner profile={profile} />
+    </div>
   );
 }
 
@@ -1385,23 +1486,8 @@ function About({
     <div className="page-width about-page">
       <Hero profile={content.profile} projects={projects} about />
       <Pillars />
-      <section className="section" id="stack">
-        <SectionTitle
-          label="TECHNOLOGY IN PRACTICE"
-          title="현재 주력 기술 스택"
-        />
-        <p className="section-description">
-          산재원샷에서 실제로 사용한 기술입니다. 프로젝트 상세에서 각 기술의
-          쓰임을 확인할 수 있습니다.
-        </p>
-        <Stack
-          compact
-          groups={
-            projects.find((p) => p.slug === "sanjae-oneshot")
-              ?.technologyStack || technologyStack
-          }
-        />
-      </section>
+      <ResumeFacts profile={content.profile} />
+      <SkillsEvidence projects={projects} />
       <section className="section">
         <SectionTitle
           label="EXPERIENCE & PROJECT HISTORY"
@@ -1462,7 +1548,7 @@ function About({
           </a>
         </SectionTitle>
         <div className="summary-grid">
-          {projects.map((p) => (
+          {featuredProjects(projects).map((p) => (
             <ProjectSummary key={p.slug} project={p} />
           ))}
         </div>
@@ -1604,10 +1690,19 @@ function ProjectDetail({ project }: { project: TimelineProject }) {
           ))}
         </div>
       </section>
+      {!project.roles.length && (
+        <section className="section" id="project-contributions">
+          <SectionTitle label="MY CONTRIBUTIONS" title="개인 담당 범위" />
+          <p className="section-description">
+            {project.contributionScope ||
+              "개인 담당 기능과 검증 결과를 확인 중입니다. 현재 소개는 저장소에서 확인한 프로젝트 구현 범위입니다."}
+          </p>
+        </section>
+      )}
       {project.roles.length > 0 && (
-        <section className="section">
+        <section className="section" id="project-contributions">
           <SectionTitle
-            label="ROLE & CONTRIBUTIONS"
+            label="MY CONTRIBUTIONS"
             title="직접 맡아 구현한 부분"
             icon="layers"
           />
@@ -1628,18 +1723,65 @@ function ProjectDetail({ project }: { project: TimelineProject }) {
           </div>
         </section>
       )}
+      {project.technologyStack.length > 0 && (
+        <section className="section" id="project-architecture">
+          <SectionTitle
+            label="ARCHITECTURE & TECHNOLOGY CHOICES"
+            title="구성의 연결과 기술 선택"
+          />
+          <div className="story-technical">
+            <Architecture project={project} />
+          </div>
+          {!!project.architectureNotes?.length && (
+            <div className="deep-dive-grid">
+              {project.architectureNotes.map((item) => (
+                <article key={item.title}>
+                  <h3>
+                    <Editable scope={project.slug} value={item.title} />
+                  </h3>
+                  <p>
+                    <Editable scope={project.slug} value={item.description} />
+                  </p>
+                </article>
+              ))}
+            </div>
+          )}
+          <Stack groups={project.technologyStack} />
+        </section>
+      )}
+      {!!project.technicalDetails?.length && (
+        <section className="section" id="project-technology">
+          <SectionTitle
+            label="TECHNICAL DEEP DIVE"
+            title="핵심 기능의 구현 구조"
+          />
+          <div className="deep-dive-grid">
+            {project.technicalDetails.map((item) => (
+              <article key={item.title}>
+                <h3>
+                  <Editable scope={project.slug} value={item.title} />
+                </h3>
+                <p>
+                  <Editable scope={project.slug} value={item.description} />
+                </p>
+              </article>
+            ))}
+          </div>
+          <ProjectLinks project={project} />
+        </section>
+      )}
       {project.improvements.length > 0 && (
         <section className="section">
           <SectionTitle
-            label="PROBLEM SOLVING / ITERATION & VERIFICATION"
-            title="막히는 순간을 더 나은 흐름으로"
+            label="TROUBLESHOOTING"
+            title="문제에서 해결, 검증까지"
             icon="shield"
           />
           <div className="improvements">
             {project.improvements.map((item) => (
               <article key={item.after}>
                 <div className="before">
-                  <span className="micro-label">BEFORE</span>
+                  <span className="micro-label">문제·원인</span>
                   <p>
                     <Editable scope={project.slug} value={item.before} />
                   </p>
@@ -1648,7 +1790,7 @@ function ProjectDetail({ project }: { project: TimelineProject }) {
                   <Icon name="arrow" />
                 </div>
                 <div className="after">
-                  <span className="micro-label">AFTER</span>
+                  <span className="micro-label">해결·검증</span>
                   <h3>
                     <Editable scope={project.slug} value={item.after} />
                   </h3>
@@ -1662,26 +1804,11 @@ function ProjectDetail({ project }: { project: TimelineProject }) {
           </div>
         </section>
       )}
-      <div id="project-ai">
-        <AICollaborationDetail project={project} />
-      </div>
-      {project.technologyStack.length > 0 && (
-        <section className="section" id="project-technology">
-          <SectionTitle
-            label="TECHNOLOGY IN CONTEXT"
-            title="이 프로젝트에 사용한 기술"
-          />
-          <div className="story-technical">
-            <Architecture project={project} />
-          </div>
-          <Stack groups={project.technologyStack} />
-        </section>
-      )}
       {project.metrics.length > 0 && (
         <section className="section">
           <SectionTitle
             label="EVIDENCE / IN NUMBERS"
-            title="직접 확인한 결과"
+            title="성과와 테스트 기록"
             icon="check"
           />
           <div className="metric-grid">
@@ -1700,8 +1827,8 @@ function ProjectDetail({ project }: { project: TimelineProject }) {
             ))}
           </div>
           <p className="section-description metric-note">
-            백엔드 테스트와 프런트엔드 QA는 서로 다른 검사 집합이며, 각각의
-            수치입니다.
+            프로젝트 당시의 작업·검증 기록입니다. 이번 사이트 수정에서 재측정한
+            결과가 아니며, 서로 다른 테스트 집합의 수치는 합산하지 않았습니다.
           </p>
         </section>
       )}
@@ -1729,6 +1856,9 @@ function ProjectDetail({ project }: { project: TimelineProject }) {
           </ol>
         </section>
       )}
+      <div id="project-ai">
+        <AICollaborationDetail project={project} />
+      </div>
       {project.timeline.length > 0 && (
         <section className="section detail-timeline" id="project-history">
           <SectionTitle
@@ -1922,8 +2052,10 @@ function App() {
   const [loadState, setLoadState] = useState<"loading" | "ready" | "error">(
     "loading",
   );
+  const [snapshotTime, setSnapshotTime] = useState<number | null>(null);
   const acceptContent = useCallback((next: PortfolioContent) => {
     setContent(next);
+    setSnapshotTime(getSnapshotTime());
     setLoadState("ready");
   }, []);
   const [commandOpen, setCommandOpen] = useState(false);
@@ -1943,10 +2075,7 @@ function App() {
           if (active && request === generation) acceptContent(next);
         })
         .catch(() => {
-          if (active && request === generation)
-            setLoadState((current) =>
-              current === "ready" ? "ready" : "error",
-            );
+          if (active && request === generation) setLoadState("error");
         });
     };
     void refresh();
@@ -1980,8 +2109,41 @@ function App() {
     ["/", "/projects", "/about", "/timeline", "/contact"].includes(route) ||
     !!project;
   useEffect(() => {
+    const description = project?.subtitle || content.profile.intro;
+    for (const [kind, name, value] of [
+      ["name", "description", description],
+      [
+        "property",
+        "og:title",
+        project?.title || "김채준 · Full Stack Developer",
+      ],
+      ["property", "og:description", description],
+      ["property", "og:url", `https://kimchaejun.github.io/#${route}`],
+      ["property", "og:type", "website"],
+    ]) {
+      let meta = document.head.querySelector<HTMLMetaElement>(
+        `meta[${kind}="${name}"]`,
+      );
+      if (!meta) {
+        meta = document.createElement("meta");
+        meta.setAttribute(kind, name);
+        document.head.appendChild(meta);
+      }
+      meta.content = value;
+    }
+    const image =
+      project?.media?.find((m) => m.kind === "image")?.src || "/og-image.png";
+    let ogImage = document.head.querySelector<HTMLMetaElement>(
+      'meta[property="og:image"]',
+    );
+    if (!ogImage) {
+      ogImage = document.createElement("meta");
+      ogImage.setAttribute("property", "og:image");
+      document.head.appendChild(ogImage);
+    }
+    ogImage.content = new URL(image, "https://kimchaejun.github.io").href;
     document.title = `${project?.title || navigation.find((n) => n.href === `#${route}`)?.title || "Portfolio"} | ${content.profile.name}`;
-  }, [route, project, content.profile.name]);
+  }, [route, project, content.profile.name, content.profile.intro]);
   return (
     <EditorBridge content={content} onPreview={acceptContent}>
       <a
@@ -2000,11 +2162,14 @@ function App() {
         onCommand={() => setCommandOpen(true)}
       />
       <main id="main-content" tabIndex={-1}>
-        {!slug && (
-          <div className="terminal-shell page-width">
-            <Terminal route={route} />
+        {snapshotTime && (
+          <div role="status" className="cms-snapshot-notice">
+            연결이 불안정해 이 탭에서 최근 확인한 발행본을 표시합니다. 확인
+            시각: {new Date(snapshotTime).toLocaleTimeString("ko-KR")}
+            <button onClick={() => location.reload()}>다시 연결</button>
           </div>
         )}
+
         {loadState !== "ready" ? (
           <section className="page-width not-found" role="status">
             <p>
@@ -2029,7 +2194,7 @@ function App() {
             <div className="page-width standalone-heading">
               <p className="eyebrow">
                 <Icon name="branch" />
-                TIMELINE & DOCS
+                ENGINEERING NOTES
               </p>
               <h1>
                 작업의 흐름을,
@@ -2054,6 +2219,10 @@ function App() {
           </section>
         )}
       </main>
+      <details className="page-width terminal-secondary">
+        <summary>개발자 도구 · 터미널</summary>
+        <Terminal route={route} />
+      </details>
       <Footer profile={content.profile} />
       {commandOpen && (
         <CommandMenu

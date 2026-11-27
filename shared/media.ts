@@ -5,6 +5,7 @@ export interface ProjectMedia {
   title: string;
   description: string;
   alt: string;
+  loop?: boolean;
   image?: { _type: "image"; asset: { _type: "reference"; _ref: string } };
   video?: { _type: "file"; asset: { _type: "reference"; _ref: string } };
 }
@@ -57,6 +58,7 @@ export function validProjectMedia(value: unknown): value is ProjectMedia[] {
       return false;
     if (!item.title.trim() || !item.alt.trim()) return false;
     if (item.asset !== undefined) return false;
+    if (item.loop !== undefined && (item.kind !== "video" || typeof item.loop !== "boolean")) return false;
     return ["image", "video"].every((kind) => {
       const wrapper = item[kind];
       return (

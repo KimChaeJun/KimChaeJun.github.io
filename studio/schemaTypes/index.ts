@@ -35,7 +35,9 @@ export const portfolioType = defineType({
               "availability",
               "github",
               "linkedin",
+              "resumeUrl",
             ]),
+            list("biography", ["category", "title", "detail"]),
             stringList("skills"),
             stringList("roleTags"),
           ],
@@ -62,6 +64,11 @@ export const portfolioType = defineType({
                   "period",
                   "award",
                   "timelineBasis",
+                  "teamSize",
+                  "contributionScope",
+                  "githubUrl",
+                  "demoUrl",
+                  "videoUrl",
                 ]),
                 ...["summaryLines", "overviewLines", "tags", "roleTags"].map(
                   stringList,
@@ -81,6 +88,11 @@ export const portfolioType = defineType({
                           options: { list: ["image", "video"] },
                         },
                         ...strings(["src", "title", "description", "alt"]),
+                        {
+                          name: "loop",
+                          title: "음소거 자동 반복",
+                          type: "boolean",
+                        },
                         { name: "image", type: "image" },
                         {
                           name: "video",
@@ -92,6 +104,9 @@ export const portfolioType = defineType({
                     },
                   ],
                 },
+                { name: "featured", title: "대표 프로젝트", type: "boolean" },
+                list("architectureNotes", ["title", "description"]),
+                list("technicalDetails", ["title", "description"]),
                 list("roles", ["title", "description"]),
                 list("aiCollaboration", [
                   "title",

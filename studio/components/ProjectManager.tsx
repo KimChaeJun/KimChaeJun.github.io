@@ -5,6 +5,7 @@ import {
   archiveProject,
   restoreProject,
   moveProject,
+  setFeatured,
   emptyProjectInput,
   type NewProject,
 } from "../../shared/editor";
@@ -212,6 +213,26 @@ export function ProjectManager({
               </button>
             </div>
             <div className="cms-row-actions">
+              <label>
+                <input
+                  type="checkbox"
+                  aria-label={project.title + " 대표작"}
+                  checked={project.featured === true}
+                  disabled={disabled}
+                  onChange={(event) =>
+                    run(
+                      () =>
+                        setFeatured(
+                          content,
+                          project.slug,
+                          event.target.checked,
+                        ),
+                      "대표 프로젝트 설정을 변경했습니다.",
+                    )
+                  }
+                />{" "}
+                대표작
+              </label>
               <button
                 disabled={disabled || index === 0}
                 aria-label={project.title + " 위로 이동"}

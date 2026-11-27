@@ -1,0 +1,42 @@
+[
+  {
+    "category": "Education",
+    "title": "AI 헬스케어 캠프 6기",
+    "detail": "AI·서비스 개발 교육"
+  },
+  {
+    "category": "Education",
+    "title": "SSAFY 13기",
+    "detail": "소프트웨어 개발 교육"
+  },
+  {
+    "category": "Education",
+    "title": "구미전자공업고 · 전자시스템제어과",
+    "detail": "2019.03–2022.02"
+  },
+  {
+    "category": "Work Experience",
+    "title": "의료기기 제조·생산",
+    "detail": "2022.02–2023.03 · 조립·품질 검수·출고·납기 대응"
+  },
+  {
+    "category": "Awards",
+    "title": "KDT 프로젝트 최우수상",
+    "detail": "산재원샷 · 2026"
+  },
+  {
+    "category": "Certifications",
+    "title": "전자산업기사 · 전자캐드기능사 · 전자기기기능사 · 전기기능사",
+    "detail": "보유 자격"
+  },
+  {
+    "category": "Certifications",
+    "title": "SSAFY 알고리즘 A형 · OPIc IM1",
+    "detail": "알고리즘·어학"
+  },
+  {
+    "category": "Military Service",
+    "title": "육군 만기 전역",
+    "detail": "병역 이행"
+  }
+]

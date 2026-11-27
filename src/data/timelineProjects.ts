@@ -1,4 +1,5 @@
 import projectMedia from "./projectMedia.json";
+import presentation from "./presentation.json";
 import type { ProjectMedia } from "../../shared/media";
 import {
   developerRole,
@@ -21,6 +22,14 @@ export interface AICollaborationCase {
 }
 
 export interface TimelineProject {
+  featured?: boolean;
+  teamSize?: string;
+  contributionScope?: string;
+  githubUrl?: string;
+  demoUrl?: string;
+  videoUrl?: string;
+  architectureNotes?: Array<{ title: string; description: string }>;
+  technicalDetails?: Array<{ title: string; description: string }>;
   media?: ProjectMedia[];
   aiCollaboration?: AICollaborationCase[];
   timelineBasis?: string;
@@ -195,6 +204,9 @@ const projects: TimelineProject[] = [
 
 export const timelineProjects: TimelineProject[] = projects.map((project) => ({
   ...project,
+  ...((presentation as Record<string, object>)[project.slug] ?? {
+    featured: false,
+  }),
   media: (projectMedia as Record<string, ProjectMedia[]>)[project.slug] ?? [],
   aiCollaboration:
     (aiCollaboration as Record<string, AICollaborationCase[]>)[project.slug] ??

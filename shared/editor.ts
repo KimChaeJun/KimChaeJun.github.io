@@ -1,3 +1,4 @@
+import { safePublicUrl } from "./presentation.ts";
 import { validProjectMedia } from "./media.ts";
 export type FieldPath = Array<string | number>;
 export type TextField = { path: FieldPath; value: string; label: string };
@@ -11,6 +12,7 @@ const blocked = new Set([
   "roleTags",
   "archivedProjects",
   "media",
+  "featured",
 ]);
 function record(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
@@ -19,6 +21,20 @@ export function isPortfolioContent(value: unknown): boolean {
   if (!record(value) || !record(value.profile) || !record(value.copy))
     return false;
   const p = value.profile;
+  if (p.resumeUrl !== undefined && !safePublicUrl(p.resumeUrl)) return false;
+  if (
+    p.biography !== undefined &&
+    (!Array.isArray(p.biography) ||
+      p.biography.length > 50 ||
+      !p.biography.every(
+        (item) =>
+          record(item) &&
+          ["category", "title", "detail"].every(
+            (key) => typeof item[key] === "string",
+          ),
+      ))
+  )
+    return false;
   if (
     !["name", "role", "intro", "email", "location", "availability"].every(
       (k) => typeof p[k] === "string",
@@ -82,6 +98,32 @@ export function isPortfolioContent(value: unknown): boolean {
     if (!/^[a-z0-9-]+$/.test(project.slug as string) || slugs.has(project.slug))
       return false;
     slugs.add(project.slug);
+    if (project.featured !== undefined && typeof project.featured !== "boolean")
+      return false;
+    for (const key of ["teamSize", "contributionScope"])
+      if (project[key] !== undefined && typeof project[key] !== "string")
+        return false;
+    for (const key of ["githubUrl", "demoUrl", "videoUrl"])
+      if (
+        project[key] !== undefined &&
+        (typeof project[key] !== "string" ||
+          !safePublicUrl(project[key]) ||
+          (project[key] !== "" &&
+            !(project[key] as string).startsWith("https://")))
+      )
+        return false;
+    for (const key of ["architectureNotes", "technicalDetails"])
+      if (
+        project[key] !== undefined &&
+        (!Array.isArray(project[key]) ||
+          !(project[key] as unknown[]).every(
+            (item) =>
+              record(item) &&
+              typeof item.title === "string" &&
+              typeof item.description === "string",
+          ))
+      )
+        return false;
     if (project.media !== undefined && !validProjectMedia(project.media))
       return false;
     if (
@@ -296,6 +338,14 @@ export function addProject<T extends ProjectContent>(
     category: input.category.trim(),
     role: input.role.trim(),
     roleTags: [],
+    featured: false,
+    teamSize: "",
+    contributionScope: "",
+    githubUrl: "",
+    demoUrl: "",
+    videoUrl: "",
+    architectureNotes: [],
+    technicalDetails: [],
     year: "",
     period: input.period.trim(),
     award: "",
@@ -383,4 +433,31 @@ export function rebaseProjectField(
   return index < 0
     ? ["profile", "intro"]
     : ["projects", index, ...path.slice(2)];
+}
+
+export function setFeatured<T extends ProjectContent>(
+  content: T,
+  slug: string,
+  featured: boolean,
+): T {
+  checkedProjects(content);
+  if (
+    typeof featured !== "boolean" ||
+    !content.projects.some((p) => p.slug === slug)
+  )
+    throw new Error("프로젝트를 확인해 주세요.");
+  if (
+    featured &&
+    content.projects.filter((p) => p.featured).length >= 4 &&
+    !content.projects.find((p) => p.slug === slug)?.featured
+  )
+    throw new Error(
+      "대표 프로젝트는 최대 4개입니다. 다른 대표작을 먼저 해제해 주세요.",
+    );
+  return checkedProjects({
+    ...content,
+    projects: content.projects.map((p) =>
+      p.slug === slug ? { ...p, featured } : p,
+    ),
+  });
 }

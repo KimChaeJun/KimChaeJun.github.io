@@ -193,3 +193,15 @@ test("file upload only accepts supported formats within the advertised limits", 
     ),
   );
 });
+
+
+test("silent looping is opt-in for videos and survives media edits", () => {
+  assert.ok(validProjectMedia([two, one]));
+  assert.ok(validProjectMedia([{ ...two, loop: true }]));
+  assert.equal(validProjectMedia([{ ...one, loop: true }]), false);
+  assert.equal(validProjectMedia([{ ...two, loop: "true" }]), false);
+  const slug = content.projects[0].slug;
+  const saved = upsertProjectMedia(content, slug, { ...two, loop: true });
+  const edited = upsertProjectMedia(saved, slug, { ...two, loop: true, title: "실제 작동 영상" });
+  assert.equal(edited.projects[0].media?.[0].loop, true);
+});
