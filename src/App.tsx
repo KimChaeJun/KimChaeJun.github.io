@@ -1706,6 +1706,14 @@ function ProjectDetail({ project }: { project: TimelineProject }) {
             title="직접 맡아 구현한 부분"
             icon="layers"
           />
+          {project.contributionScope && (
+            <p className="section-description">
+              <Editable
+                scope={project.slug}
+                value={project.contributionScope}
+              />
+            </p>
+          )}
           <div className="detail-role-grid">
             {project.roles.map((role, i) => (
               <article key={role.title}>
@@ -1870,6 +1878,11 @@ function ProjectDetail({ project }: { project: TimelineProject }) {
             <p className="section-description">
               날짜는 코드 변경 기록일이며, 참여 기간이나 실제 배포일을 뜻하지
               않습니다.
+            </p>
+          )}
+          {project.timelineBasis && project.timelineBasis !== "code" && (
+            <p className="section-description">
+              <Editable scope={project.slug} value={project.timelineBasis} />
             </p>
           )}
           <ol className="milestone-list">

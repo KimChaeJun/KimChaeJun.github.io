@@ -1,4 +1,5 @@
 import projectMedia from "./projectMedia.json";
+import rexrunProject from "./rexrun.json";
 import presentation from "./presentation.json";
 import type { ProjectMedia } from "../../shared/media";
 import {
@@ -200,6 +201,7 @@ const projects: TimelineProject[] = [
   },
   { ...lyrikanaProject, timelineBasis: "code" },
   ...verifiedProjects,
+  rexrunProject,
 ];
 
 export const timelineProjects: TimelineProject[] = projects.map((project) => ({
@@ -210,5 +212,6 @@ export const timelineProjects: TimelineProject[] = projects.map((project) => ({
   media: (projectMedia as Record<string, ProjectMedia[]>)[project.slug] ?? [],
   aiCollaboration:
     (aiCollaboration as Record<string, AICollaborationCase[]>)[project.slug] ??
+    project.aiCollaboration ??
     [],
 }));
